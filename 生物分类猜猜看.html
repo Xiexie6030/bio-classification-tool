@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生物多样性分类智能查询工具 | 苏教版初一生物（增强版）</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", 微软雅黑, sans-serif;
+        }
+        body {
+            background-color: #f5f7fa;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background: #2e86ab;
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+        .header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        /* 新增搜索区样式 */
+        .search-area {
+            padding: 20px;
+            background: #f0f7fc;
+            border-bottom: 1px solid #eee;
+        }
+        .search-box {
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .search-box input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid #d6e4f0;
+            border-radius: 6px;
+            font-size: 15px;
+            outline: none;
+        }
+        .search-box input:focus {
+            border-color: #2e86ab;
+        }
+        .search-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 6px;
+            background: #2e86ab;
+            color: white;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .search-btn:hover {
+            background: #1e6f99;
+        }
+        .search-result {
+            max-width: 800px;
+            margin: 15px auto 0;
+            padding: 15px;
+            border-radius: 6px;
+            display: none;
+        }
+        .result-success {
+            display: block;
+            background: #e8f5e9;
+            border: 1px solid #c8e6c9;
+            color: #2e7d32;
+        }
+        .result-error {
+            display: block;
+            background: #ffebee;
+            border: 1px solid #ffcdd2;
+            color: #c62828;
+        }
+        .main {
+            display: flex;
+            flex-wrap: wrap;
+        }
+        /* 左侧分类导航 */
+        .category-nav {
+            width: 250px;
+            background: #f8f9fa;
+            padding: 20px;
+            border-right: 1px solid #eee;
+        }
+        .category-nav h2 {
+            font-size: 18px;
+            color: #2e86ab;
+            margin-bottom: 15px;
+            padding-bottom: 5px;
+            border-bottom: 2px solid #d6e4f0;
+        }
+        .category-btn {
+            display: block;
+            width: 100%;
+            padding: 12px 15px;
+            margin-bottom: 8px;
+            border: none;
+            border-radius: 6px;
+            background: #d6e4f0;
+            color: #2e86ab;
+            font-size: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: left;
+        }
+        .category-btn:hover {
+            background: #2e86ab;
+            color: white;
+        }
+        .category-btn.active {
+            background: #2e86ab;
+            color: white;
+        }
+        .reset-btn {
+            margin-top: 20px;
+            background: #e74c3c;
+            color: white;
+        }
+        .reset-btn:hover {
+            background: #c0392b;
+        }
+        /* 右侧内容展示区 */
+        .content-area {
+            flex: 1;
+            padding: 30px;
+        }
+        .content-title {
+            font-size: 20px;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            border-left: 4px solid #2e86ab;
+            padding-left: 10px;
+        }
+        .content-card {
+            display: none;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .content-card.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .content-card h3 {
+            font-size: 17px;
+            color: #2e86ab;
+            margin-bottom: 10px;
+        }
+        .content-card p {
+            line-height: 1.6;
+            color: #34495e;
+            margin-bottom: 10px;
+        }
+        .content-card ul {
+            margin-left: 20px;
+            color: #34495e;
+            line-height: 1.8;
+        }
+        .bio-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .bio-item {
+            background: white;
+            border: 1px solid #d6e4f0;
+            border-radius: 6px;
+            padding: 10px 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .bio-item:hover {
+            border-color: #2e86ab;
+            background: #f0f7fc;
+        }
+        .detail-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 8px;
+            width: 80%;
+            max-width: 600px;
+            padding: 25px;
+            position: relative;
+        }
+        .close-modal {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 24px;
+            cursor: pointer;
+            color: #999;
+        }
+        .close-modal:hover {
+            color: #e74c3c;
+        }
+        .classification-level {
+            margin-top: 15px;
+            padding: 10px;
+            background: #f0f7fc;
+            border-radius: 6px;
+        }
+        .classification-level span {
+            display: inline-block;
+            padding: 5px 10px;
+            background: #2e86ab;
+            color: white;
+            border-radius: 4px;
+            margin-right: 8px;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        /* 适配移动端 */
+        @media (max-width: 768px) {
+            .main {
+                flex-direction: column;
+            }
+            .category-nav {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid #eee;
+            }
+            .content-area {
+                padding: 20px;
+            }
+            .search-box {
+                flex-direction: column;
+            }
+            .search-box input {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 头部标题 -->
+        <div class="header">
+            <h1>苏教版初一生物 - 生物多样性分类智能查询工具（增强版）</h1>
+            <p>基于《生物多样性》单元设计 | 自主查询 · 搜索匹配 · 考点巩固</p>
+        </div>
+
+        <!-- 新增搜索区域 -->
+        <div class="search-area">
+            <div class="search-box">
+                <input type="text" id="bioSearchInput" placeholder="请输入生物名称查询分类（如：熊猫、苹果、大肠杆菌、松树）">
+                <button class="search-btn" id="searchBtn">查询分类</button>
+            </div>
+            <div class="search-result" id="searchResult">
+                <p id="resultText"></p>
+                <div class="classification-level" id="searchLevel" style="margin-top:10px;display:none;"></div>
+            </div>
+        </div>
+
+        <!-- 主体内容 -->
+        <div class="main">
+            <!-- 左侧分类导航 -->
+            <div class="category-nav">
+                <h2>生物类群分类</h2>
+                <button class="category-btn" data-target="plant">植物类群</button>
+                <button class="category-btn" data-target="animal">动物类群</button>
+                <button class="category-btn" data-target="microbe">微生物类群</button>
+                <button class="category-btn reset-btn" id="resetBtn">重置选择</button>
+            </div>
+
+            <!-- 右侧内容展示 -->
+            <div class="content-area">
+                <h2 class="content-title">请选择左侧生物类群，查看详细分类信息</h2>
+
+                <!-- 植物类群内容（扩充例子） -->
+                <div class="content-card" id="plant">
+                    <h3>植物类群（苏教版初一核心考点）</h3>
+                    <p><strong>分类依据</strong>：根据植物的形态结构、生活习性、生殖方式等特征划分。</p>
+                    <p><strong>主要类群及特征</strong>：</p>
+                    <ul>
+                        <li>藻类植物：无根、茎、叶分化，大多生活在水中（如海带、紫菜、衣藻、水绵）</li>
+                        <li>苔藓植物：有茎、叶分化，无根，靠孢子繁殖（如葫芦藓、地钱、金发藓）</li>
+                        <li>蕨类植物：有根、茎、叶分化，有输导组织，靠孢子繁殖（如肾蕨、满江红、卷柏、贯众）</li>
+                        <li>种子植物：靠种子繁殖，分为裸子植物（种子裸露，如松树、银杏、水杉、马尾松）和被子植物（种子有果皮包被，如桃树、水稻、苹果、月季、小麦）</li>
+                    </ul>
+                    <div class="bio-list">
+                        <div class="bio-item" data-name="海带" data-level="植物界-褐藻门-褐子纲-海带目-海带科-海带属-海带">海带</div>
+                        <div class="bio-item" data-name="葫芦藓" data-level="植物界-苔藓植物门-藓纲-葫芦藓目-葫芦藓科-葫芦藓属-葫芦藓">葫芦藓</div>
+                        <div class="bio-item" data-name="银杏" data-level="植物界-裸子植物门-银杏纲-银杏目-银杏科-银杏属-银杏">银杏</div>
+                        <div class="bio-item" data-name="水稻" data-level="植物界-被子植物门-单子叶植物纲-禾本目-禾本科-稻属-稻">水稻</div>
+                        <div class="bio-item" data-name="苹果" data-level="植物界-被子植物门-双子叶植物纲-蔷薇目-蔷薇科-苹果属-苹果">苹果</div>
+                        <div class="bio-item" data-name="水杉" data-level="植物界-裸子植物门-松杉纲-柏目-杉科-水杉属-水杉">水杉</div>
+                        <div class="bio-item" data-name="肾蕨" data-level="植物界-蕨类植物门-薄囊蕨纲-水龙骨目-肾蕨科-肾蕨属-肾蕨">肾蕨</div>
+                        <div class="bio-item" data-name="月季" data-level="植物界-被子植物门-双子叶植物纲-蔷薇目-蔷薇科-蔷薇属-月季">月季</div>
+                    </div>
+                </div>
+
+                <!-- 动物类群内容（扩充例子） -->
+                <div class="content-card" id="animal">
+                    <h3>动物类群（苏教版初一核心考点）</h3>
+                    <p><strong>分类依据</strong>：根据动物的形态结构、生理功能、生殖方式、生活环境等特征划分。</p>
+                    <p><strong>主要类群及特征</strong>：</p>
+                    <ul>
+                        <li>无脊椎动物：体内无脊柱，包括腔肠动物（如水螅、海葵、水母）、环节动物（如蚯蚓、沙蚕、水蛭）、节肢动物（如蝗虫、蜜蜂、蜘蛛、虾、蟹）等</li>
+                        <li>脊椎动物：体内有脊柱，包括鱼类（如鲫鱼、鲤鱼、带鱼）、两栖类（如青蛙、蟾蜍、大鲵）、爬行类（如蜥蜴、蛇、龟、鳄鱼）、鸟类（如家鸽、麻雀、老鹰）、哺乳类（如家兔、熊猫、狗、猫、人）</li>
+                    </ul>
+                    <div class="bio-list">
+                        <div class="bio-item" data-name="蝗虫" data-level="动物界-节肢动物门-昆虫纲-直翅目-蝗科-蝗属-蝗虫">蝗虫</div>
+                        <div class="bio-item" data-name="鲫鱼" data-level="动物界-脊索动物门-鱼纲-鲤形目-鲤科-鲫属-鲫鱼">鲫鱼</div>
+                        <div class="bio-item" data-name="青蛙" data-level="动物界-脊索动物门-两栖纲-无尾目-蛙科-蛙属-青蛙">青蛙</div>
+                        <div class="bio-item" data-name="家兔" data-level="动物界-脊索动物门-哺乳纲-兔形目-兔科-兔属-家兔">家兔</div>
+                        <div class="bio-item" data-name="熊猫" data-level="动物界-脊索动物门-哺乳纲-食肉目-熊科-大熊猫属-大熊猫">熊猫</div>
+                        <div class="bio-item" data-name="蚯蚓" data-level="动物界-环节动物门-寡毛纲-单向蚓目-正蚓科-正蚓属-蚯蚓">蚯蚓</div>
+                        <div class="bio-item" data-name="麻雀" data-level="动物界-脊索动物门-鸟纲-雀形目-雀科-麻雀属-麻雀">麻雀</div>
+                        <div class="bio-item" data-name="蛇" data-level="动物界-脊索动物门-爬行纲-有鳞目-游蛇科-锦蛇属-蛇">蛇</div>
+                    </div>
+                </div>
+
+                <!-- 微生物类群内容（扩充例子） -->
+                <div class="content-card" id="microbe">
+                    <h3>微生物类群（苏教版初一核心考点）</h3>
+                    <p><strong>分类依据</strong>：根据微生物的细胞结构、营养方式、繁殖方式等特征划分。</p>
+                    <p><strong>主要类群及特征</strong>：</p>
+                    <ul>
+                        <li>细菌：单细胞，无成形细胞核，靠分裂繁殖（如大肠杆菌、乳酸菌、肺炎双球菌、枯草杆菌）</li>
+                        <li>真菌：有成形细胞核，单细胞或多细胞，靠孢子繁殖（如酵母菌、蘑菇、霉菌、木耳、灵芝）</li>
+                        <li>病毒：无细胞结构，只能寄生在活细胞内繁殖（如流感病毒、新冠病毒、烟草花叶病毒、噬菌体）</li>
+                    </ul>
+                    <div class="bio-list">
+                        <div class="bio-item" data-name="大肠杆菌" data-level="细菌界-变形菌门-γ变形菌纲-肠杆菌目-肠杆菌科-埃希氏菌属-大肠杆菌">大肠杆菌</div>
+                        <div class="bio-item" data-name="酵母菌" data-level="真菌界-子囊菌门-酵母纲-酵母目-酵母科-酵母属-酵母菌">酵母菌</div>
+                        <div class="bio-item" data-name="蘑菇" data-level="真菌界-担子菌门-伞菌纲-伞菌目-伞菌科-蘑菇属-蘑菇">蘑菇</div>
+                        <div class="bio-item" data-name="乳酸菌" data-level="细菌界-厚壁菌门-芽孢杆菌纲-乳杆菌目-乳杆菌科-乳杆菌属-乳酸菌">乳酸菌</div>
+                        <div class="bio-item" data-name="木耳" data-level="真菌界-担子菌门-伞菌纲-木耳目-木耳科-木耳属-木耳">木耳</div>
+                        <div class="bio-item" data-name="流感病毒" data-level="病毒界-核糖病毒门-正黏液病毒纲-正黏液病毒目-正黏液病毒科-流感病毒属-流感病毒">流感病毒</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 生物详情弹窗 -->
+    <div class="detail-modal" id="detailModal">
+        <div class="modal-content">
+            <span class="close-modal" id="closeModal">&times;</span>
+            <h3 id="modalTitle">生物详细分类信息</h3>
+            <p><strong>生物名称</strong>：<span id="bioName"></span></p>
+            <div class="classification-level">
+                <strong>分类层级（界-门-纲-目-科-属-种）：</strong><br>
+                <div id="bioLevel"></div>
+            </div>
+            <p id="bioTips" style="margin-top:15px;color:#666;font-size:14px;">提示：以上分类层级为苏教版初一教材简化版，符合初一教学要求。</p>
+        </div>
+    </div>
+
+    <script>
+        // 新增：生物分类数据库（扩充大量苏教版教材常见生物）
+        const bioClassificationDB = {
+            // 植物类
+            "海带": "植物界-褐藻门-褐子纲-海带目-海带科-海带属-海带",
+            "葫芦藓": "植物界-苔藓植物门-藓纲-葫芦藓目-葫芦藓科-葫芦藓属-葫芦藓",
+            "银杏": "植物界-裸子植物门-银杏纲-银杏目-银杏科-银杏属-银杏",
+            "水稻": "植物界-被子植物门-单子叶植物纲-禾本目-禾本科-稻属-稻",
+            "苹果": "植物界-被子植物门-双子叶植物纲-蔷薇目-蔷薇科-苹果属-苹果",
+            "水杉": "植物界-裸子植物门-松杉纲-柏目-杉科-水杉属-水杉",
+            "肾蕨": "植物界-蕨类植物门-薄囊蕨纲-水龙骨目-肾蕨科-肾蕨属-肾蕨",
+            "月季": "植物界-被子植物门-双子叶植物纲-蔷薇目-蔷薇科-蔷薇属-月季",
+            "紫菜": "植物界-红藻门-红毛菜纲-红毛菜目-红毛菜科-紫菜属-紫菜",
+            "松树": "植物界-裸子植物门-松杉纲-松目-松科-松属-松树",
+            "小麦": "植物界-被子植物门-单子叶植物纲-禾本目-禾本科-小麦属-小麦",
+            "桃树": "植物界-被子植物门-双子叶植物纲-蔷薇目-蔷薇科-桃属-桃",
+            // 动物类
+            "蝗虫": "动物界-节肢动物门-昆虫纲-直翅目-蝗科-蝗属-蝗虫",
+            "鲫鱼": "动物界-脊索动物门-鱼纲-鲤形目-鲤科-鲫属-鲫鱼",
+            "青蛙": "动物界-脊索动物门-两栖纲-无尾目-蛙科-蛙属-青蛙",
+            "家兔": "动物界-脊索动物门-哺乳纲-兔形目-兔科-兔属-家兔",
+            "熊猫": "动物界-脊索动物门-哺乳纲-食肉目-熊科-大熊猫属-大熊猫",
+            "蚯蚓": "动物界-环节动物门-寡毛纲-单向蚓目-正蚓科-正蚓属-蚯蚓",
+            "麻雀": "动物界-脊索动物门-鸟纲-雀形目-雀科-麻雀属-麻雀",
+            "蛇": "动物界-脊索动物门-爬行纲-有鳞目-游蛇科-锦蛇属-蛇",
+            "水螅": "动物界-腔肠动物门-水螅纲-水螅目-水螅科-水螅属-水螅",
+            "蟾蜍": "动物界-脊索动物门-两栖纲-无尾目-蟾蜍科-蟾蜍属-蟾蜍",
+            "狗": "动物界-脊索动物门-哺乳纲-食肉目-犬科-犬属-狗",
+            "人": "动物界-脊索动物门-哺乳纲-灵长目-人科-人属-智人",
+            // 微生物类
+            "大肠杆菌": "细菌界-变形菌门-γ变形菌纲-肠杆菌目-肠杆菌科-埃希氏菌属-大肠杆菌",
+            "酵母菌": "真菌界-子囊菌门-酵母纲-酵母目-酵母科-酵母属-酵母菌",
+            "蘑菇": "真菌界-担子菌门-伞菌纲-伞菌目-伞菌科-蘑菇属-蘑菇",
+            "乳酸菌": "细菌界-厚壁菌门-芽孢杆菌纲-乳杆菌目-乳杆菌科-乳杆菌属-乳酸菌",
+            "木耳": "真菌界-担子菌门-伞菌纲-木耳目-木耳科-木耳属-木耳",
+            "流感病毒": "病毒界-核糖病毒门-正黏液病毒纲-正黏液病毒目-正黏液病毒科-流感病毒属-流感病毒",
+            "霉菌": "真菌界-子囊菌门-散囊菌纲-散囊菌目-曲霉科-曲霉属-霉菌",
+            "肺炎双球菌": "细菌界-厚壁菌门-芽孢杆菌纲-乳杆菌目-链球菌科-链球菌属-肺炎双球菌"
+        };
+
+        // 获取元素
+        const categoryBtns = document.querySelectorAll('.category-btn');
+        const contentCards = document.querySelectorAll('.content-card');
+        const resetBtn = document.getElementById('resetBtn');
+        const contentTitle = document.querySelector('.content-title');
+        const bioItems = document.querySelectorAll('.bio-item');
+        const detailModal = document.getElementById('detailModal');
+        const closeModal = document.getElementById('closeModal');
+        const bioName = document.getElementById('bioName');
+        const bioLevel = document.getElementById('bioLevel');
+        // 新增搜索相关元素
+        const bioSearchInput = document.getElementById('bioSearchInput');
+        const searchBtn = document.getElementById('searchBtn');
+        const searchResult = document.getElementById('searchResult');
+        const resultText = document.getElementById('resultText');
+        const searchLevel = document.getElementById('searchLevel');
+
+        // 分类按钮点击事件
+        categoryBtns.forEach(btn => {
+            // 排除重置按钮
+            if (btn.id !== 'resetBtn') {
+                btn.addEventListener('click', function() {
+                    // 移除所有按钮的active类
+                    categoryBtns.forEach(b => b.classList.remove('active'));
+                    // 给当前按钮添加active类
+                    this.classList.add('active');
+                    
+                    // 获取目标卡片id
+                    const targetId = this.getAttribute('data-target');
+                    // 隐藏所有卡片
+                    contentCards.forEach(card => {
+                        card.classList.remove('active');
+                    });
+                    // 显示目标卡片
+                    document.getElementById(targetId).classList.add('active');
+                    
+                    // 更新标题
+                    contentTitle.textContent = `【${this.textContent}】详细分类信息`;
+                });
+            }
+        });
+
+        // 重置按钮点击事件
+        resetBtn.addEventListener('click', function() {
+            // 移除所有按钮的active类
+            categoryBtns.forEach(b => b.classList.remove('active'));
+            // 隐藏所有卡片
+            contentCards.forEach(card => {
+                card.classList.remove('active');
+            });
+            // 恢复默认标题
+            contentTitle.textContent = '请选择左侧生物类群，查看详细分类信息';
+            // 清空搜索框和结果
+            bioSearchInput.value = '';
+            searchResult.className = 'search-result';
+            resultText.textContent = '';
+            searchLevel.style.display = 'none';
+        });
+
+        // 生物项点击事件（打开弹窗）
+        bioItems.forEach(item => {
+            item.addEventListener('click', function() {
+                // 获取生物名称和分类层级
+                const name = this.getAttribute('data-name');
+                const level = this.getAttribute('data-level');
+                
+                // 设置弹窗内容
+                bioName.textContent = name;
+                // 拆分分类层级并格式化显示
+                const levelArr = level.split('-');
+                const levelHtml = levelArr.map((item, index) => {
+                    const labels = ['界', '门', '纲', '目', '科', '属', '种'];
+                    return `<span>${labels[index]}：${item}</span>`;
+                }).join('');
+                bioLevel.innerHTML = levelHtml;
+                
+                // 显示弹窗
+                detailModal.style.display = 'flex';
+            });
+        });
+
+        // 关闭弹窗
+        closeModal.addEventListener('click', function() {
+            detailModal.style.display = 'none';
+        });
+
+        // 点击弹窗外区域关闭弹窗
+        window.addEventListener('click', function(e) {
+            if (e.target === detailModal) {
+                detailModal.style.display = 'none';
+            }
+        });
+
+        // 新增：搜索查询功能
+        searchBtn.addEventListener('click', function() {
+            const inputValue = bioSearchInput.value.trim();
+            // 清空之前的结果样式
+            searchResult.className = 'search-result';
+            searchLevel.style.display = 'none';
+
+            // 输入为空的情况
+            if (!inputValue) {
+                searchResult.classList.add('result-error');
+                resultText.textContent = '提示：请输入生物名称后再查询！';
+                return;
+            }
+
+            // 模糊查询匹配
+            let matchBio = null;
+            let matchLevel = '';
+            for (const [bioName, level] of Object.entries(bioClassificationDB)) {
+                if (bioName.includes(inputValue) || inputValue.includes(bioName)) {
+                    matchBio = bioName;
+                    matchLevel = level;
+                    break;
+                }
+            }
+
+            // 匹配结果处理
+            if (matchBio) {
+                searchResult.classList.add('result-success');
+                resultText.textContent = `✅ 找到匹配结果：${matchBio}`;
+                // 格式化分类层级显示
+                const levelArr = matchLevel.split('-');
+                const levelHtml = levelArr.map((item, index) => {
+                    const labels = ['界', '门', '纲', '目', '科', '属', '种'];
+                    return `<span>${labels[index]}：${item}</span>`;
+                }).join('');
+                searchLevel.innerHTML = levelHtml;
+                searchLevel.style.display = 'block';
+            } else {
+                searchResult.classList.add('result-error');
+                resultText.textContent = `❌ 未找到「${inputValue}」的分类信息，请尝试输入教材常见生物（如：熊猫、苹果、大肠杆菌）！`;
+            }
+        });
+
+        // 新增：按回车键触发搜索
+        bioSearchInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                searchBtn.click();
+            }
+        });
+    </script>
+</body>
+</html>
